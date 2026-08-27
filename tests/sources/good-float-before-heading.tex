@@ -1,0 +1,352 @@
+% =============================================================================
+% good-float-before-heading -- floats landing directly above section headings,
+% on pages packed full of text so LaTeX's float placement is under pressure.
+%
+% The official template, unmodified: no titlesec, no savetrees, no \vspace and
+% no float-parameter tuning anywhere. Every heading below is preceded by a
+% float rather than by body text, and the columns are deliberately filled to
+% the brim (dense \lipsum, ~30 floats, several declared back to back) so the
+% placement algorithm must defer floats, hold a backlog, break float queues
+% across pages and emit float pages. The whitespace above such a heading then
+% comes from LaTeX's float separation (\intextsep, \textfloatsep,
+% \dbltextfloatsep) combined with the section pre-skip through \addvspace
+% (which takes the maximum of the pending glue, not the sum) and shrunk by
+% \flushbottom to fill the column. None of that is the author's doing: it must
+% not read as compressed heading whitespace.
+%
+% Variants, all with a float immediately preceding the heading in the source:
+%   in-text [!h]      table  -> \section, \subsection, \subsubsection
+%   in-text [!h]      figure -> \section, \subsection
+%   in-text [!h]      table  -> run-in \paragraph label
+%   caption ABOVE     figure -> \section       (float's last ink is a rule)
+%   caption ABOVE     table  -> \subsection    (last ink is a table row)
+%   column top    [t] table / figure  -> \section, \subsection
+%   column bottom [b] figure / table  -> \subsection, \subsubsection
+%   full width [t]    figure* / table* -> \section  (caption spans both cols)
+%   full width [b]    table* / figure* -> \subsection
+%   float page [p]    table  -> \section        (float defers to its own page)
+%   backlog           three floats declared back to back, then a heading
+%   deferred          float declared low in a full column, heading follows
+%   tall              table nearly filling its column, then a \subsection
+%   booktabs-free rules: \hline-heavy tables, multi-row and multi-column
+%   heading whose TITLE WRAPS, and a two-digit numbered heading (10.1)
+%
+% Expected checker outcome: PASS with zero findings.
+% =============================================================================
+\documentclass[letterpaper,twocolumn,10pt]{article}
+\usepackage{usenix}
+\usepackage{lipsum}
+
+\date{}
+\title{\Large \bf A Submission Whose Floats Sit Above Its Headings}
+\author{{\rm Alice Anonymous}\\One University \and {\rm Bob Blinded}\\Two Institute}
+
+% --- shorthands: the float bodies themselves are not what is under test ----
+\newcommand{\rows}[1]{%
+  \begin{tabular}{lrr}
+    \hline
+    system & throughput & latency \\
+    \hline
+    alpha  & 10 op/s    & 3 ms    \\
+    beta   & 20 op/s    & 9 ms    \\
+    gamma  & 35 op/s    & #1      \\
+    \hline
+  \end{tabular}}
+\newcommand{\widerows}{%
+  \begin{tabular}{lrrrrrr}
+    \hline
+    scheme & setup & proof & verify & size & peak & notes \\
+    \hline
+    A & 1 ms & 3 ms & 1 ms & 1 KiB & 12 MiB & baseline \\
+    B & 2 ms & 5 ms & 2 ms & 2 KiB & 20 MiB & batched  \\
+    C & 4 ms & 9 ms & 3 ms & 4 KiB & 31 MiB & pipelined \\
+    \hline
+  \end{tabular}}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\lipsum[1][1-6]
+\end{abstract}
+
+\section{Introduction}
+\lipsum[2-3]
+
+% --- in-text table, caption below, directly above a \section ---------------
+\begin{table}[!h]
+  \centering \rows{4 ms}
+  \caption{An in-text table sitting directly above a section heading.}
+  \label{tab:h-section}
+\end{table}
+
+\section{Design}
+\lipsum[4-5]
+
+% --- in-text table, caption below, directly above a \subsection -----------
+\begin{table}[!h]
+  \centering
+  \begin{tabular}{ll} \hline knob & value \\ \hline size & 4 KiB \\ \hline \end{tabular}
+  \caption{An in-text table sitting directly above a subsection heading.}
+  \label{tab:h-subsection}
+\end{table}
+
+\subsection{Overview}
+\lipsum[6-7]
+
+% --- in-text table, caption below, directly above a \subsubsection --------
+\begin{table}[!h]
+  \centering
+  \begin{tabular}{lr} \hline stage & cost \\ \hline setup & 1 ms \\ steady & 7 ms \\ \hline \end{tabular}
+  \caption{An in-text table sitting directly above a subsubsection heading.}
+  \label{tab:h-subsubsection}
+\end{table}
+
+\subsubsection{Threat Model}
+\lipsum[8-9]
+
+% --- in-text figure, caption below, directly above a \section -------------
+\begin{figure}[!h]
+  \centering \rule{2.6in}{0.8in}
+  \caption{An in-text figure sitting directly above a section heading.}
+  \label{fig:h-section}
+\end{figure}
+
+\section{Implementation}
+\lipsum[10-11]
+
+% --- in-text figure, caption below, directly above a \subsection ----------
+\begin{figure}[!h]
+  \centering \rule{2.4in}{0.7in}
+  \caption{An in-text figure sitting directly above a subsection heading.}
+  \label{fig:h-subsection}
+\end{figure}
+
+\subsection{Prototype}
+\lipsum[12-13]
+
+% --- caption ABOVE the graphic: the float's last ink is the rule itself ----
+\begin{figure}[!h]
+  \centering
+  \caption{A figure whose caption precedes its graphic.}
+  \label{fig:caption-first}
+  \rule{2.6in}{0.9in}
+\end{figure}
+
+\section{Evaluation}
+\lipsum[14-15]
+
+% --- caption ABOVE the rows: the float's last ink is a table row -----------
+\begin{table}[!h]
+  \centering
+  \caption{A table whose caption precedes its rows.}
+  \label{tab:caption-first}
+  \rows{6 ms}
+\end{table}
+
+\subsection{Microbenchmarks}
+\lipsum[16-17]
+
+% --- in-text table directly above a run-in \paragraph label ---------------
+\begin{table}[!h]
+  \centering
+  \begin{tabular}{lr} \hline host & cores \\ \hline m1 & 8 \\ m2 & 16 \\ \hline \end{tabular}
+  \caption{An in-text table sitting directly above a run-in paragraph label.}
+  \label{tab:h-paragraph}
+\end{table}
+
+\paragraph{Machines.}
+\lipsum[18-19]
+
+% --- BACKLOG: three floats declared back to back with the columns already
+%     full, so the queue drains over the following pages and its members land
+%     at column tops and bottoms next to whatever heading is there ----------
+\begin{table}[t]
+  \centering \rows{5 ms}
+  \caption{First of three floats declared back to back.}
+  \label{tab:backlog-1}
+\end{table}
+\begin{figure}[t]
+  \centering \rule{2.5in}{1.4in}
+  \caption{Second of three floats declared back to back.}
+  \label{fig:backlog-2}
+\end{figure}
+\begin{table}[b]
+  \centering
+  \begin{tabular}{lrr} \hline variant & size & time \\ \hline small & 1 KiB & 2 ms \\ large & 1 MiB & 8 ms \\ \hline \end{tabular}
+  \caption{Third of three floats declared back to back.}
+  \label{tab:backlog-3}
+\end{table}
+
+\section{Discussion}
+\lipsum[20-21]
+
+% --- column top / column bottom, with the columns dense ------------------
+\begin{figure}[b]
+  \centering \rule{2.4in}{0.9in}
+  \caption{A figure floated to the bottom of its column.}
+  \label{fig:bottom}
+\end{figure}
+
+\subsection{Deployment}
+\lipsum[22-23]
+
+\begin{table}[t]
+  \centering \rows{3 ms}
+  \caption{A table floated to the top of its column.}
+  \label{tab:top}
+\end{table}
+
+\subsubsection{Operational Notes}
+\lipsum[24-25]
+
+% --- full-width float at the top of the page: its caption spans the page
+%     midline, so it belongs to neither column -------------------------------
+\begin{figure*}[t]
+  \centering \rule{6.8in}{1.2in}
+  \caption{A full-width figure floated to the top of the page, directly above
+           a section heading in the text flow.}
+  \label{fig:span-top}
+\end{figure*}
+
+\section{Related Work}
+\lipsum[26-27]
+
+% --- full-width table at the bottom of the page --------------------------
+\begin{table*}[b]
+  \centering \widerows
+  \caption{A full-width table floated to the bottom of the page.}
+  \label{tab:span-bottom}
+\end{table*}
+
+\subsection{Comparison}
+\lipsum[28-29]
+
+% --- full-width table at the top, full-width figure at the bottom, both
+%     competing for the same page while the columns stay full --------------
+\begin{table*}[!t]
+  \centering \widerows
+  \caption{A full-width table floated to the top of the page.}
+  \label{tab:span-top}
+\end{table*}
+\begin{figure*}[!b]
+  \centering \rule{6.8in}{1.0in}
+  \caption{A full-width figure floated to the bottom of the page.}
+  \label{fig:span-bottom}
+\end{figure*}
+
+\section{Deferred Placement}
+\lipsum[30-31]
+
+% --- a float declared low in an already-full column: it cannot fit here and
+%     is deferred, while the heading below stays put ------------------------
+\begin{table}[!htb]
+  \centering \rows{2 ms}
+  \caption{A table declared low in a full column, so its placement defers.}
+  \label{tab:deferred}
+\end{table}
+
+\subsection{Queue Behaviour}
+\lipsum[32-33]
+
+% --- a table nearly filling its column, then a heading -------------------
+\begin{table}[!h]
+  \centering
+  \begin{tabular}{lrrr}
+    \hline
+    workload & ops & errors & p99 \\
+    \hline
+    read      & 40 k & 0 & 3 ms \\
+    write     & 12 k & 3 & 9 ms \\
+    scan      & 4 k  & 0 & 21 ms \\
+    mixed     & 18 k & 1 & 11 ms \\
+    append    & 22 k & 0 & 7 ms \\
+    replace   & 9 k  & 2 & 14 ms \\
+    delete    & 15 k & 0 & 5 ms \\
+    compact   & 1 k  & 0 & 88 ms \\
+    \hline
+  \end{tabular}
+  \caption{A table nearly filling its column, directly above a subsection.}
+  \label{tab:tall}
+\end{table}
+
+\subsection{Saturation}
+\lipsum[34-35]
+
+% --- float page: too tall for any column, so it defers to a page of its own,
+%     and the heading below follows the text that was pushed past it --------
+\begin{table}[p]
+  \centering
+  \begin{tabular}{lrrr}
+    \hline
+    round & prepare & commit & abort \\
+    \hline
+    r1 & 1 ms & 2 ms & 0 ms \\
+    r2 & 2 ms & 3 ms & 1 ms \\
+    r3 & 3 ms & 4 ms & 1 ms \\
+    r4 & 4 ms & 6 ms & 2 ms \\
+    r5 & 5 ms & 7 ms & 2 ms \\
+    r6 & 6 ms & 9 ms & 3 ms \\
+    r7 & 7 ms & 11 ms & 3 ms \\
+    r8 & 8 ms & 13 ms & 4 ms \\
+    r9 & 9 ms & 15 ms & 4 ms \\
+    r10 & 11 ms & 18 ms & 5 ms \\
+    r11 & 13 ms & 21 ms & 6 ms \\
+    r12 & 15 ms & 24 ms & 7 ms \\
+    \hline
+  \end{tabular}
+  \caption{A tall table sent to a float page of its own.}
+  \label{tab:float-page}
+\end{table}
+
+\section{Float Pages}
+\lipsum[36-37]
+
+% --- float above a \section whose title WRAPS onto a second line ---------
+\begin{table}[!h]
+  \centering
+  \begin{tabular}{lr} \hline metric & delta \\ \hline cost & $-4\%$ \\ energy & $-9\%$ \\ \hline \end{tabular}
+  \caption{An in-text table above a heading whose title wraps.}
+  \label{tab:wrapping-title}
+\end{table}
+
+\section{Limitations of the Prototype Implementation and Its Runtime Support}
+\lipsum[38-39]
+
+% --- float above a two-digit numbered subsection (10.1) -----------------
+\setcounter{section}{9}
+\section{Results}
+\lipsum[40-41]
+
+\begin{figure}[!h]
+  \centering \rule{2.2in}{0.75in}
+  \caption{An in-text figure above a two-digit numbered subsection.}
+  \label{fig:two-digit}
+\end{figure}
+
+\subsection{Steady State}
+\lipsum[42-43]
+
+\begin{table}[!h]
+  \centering \rows{8 ms}
+  \caption{A last in-text table above a two-digit numbered subsubsection.}
+  \label{tab:two-digit}
+\end{table}
+
+\subsubsection{Tail Latency}
+\lipsum[44-45]
+
+\appendix
+\section*{Ethical Considerations}
+This synthetic test paper raises no ethical concerns.
+
+\section*{Open Science}
+All artifacts of this test live in the checker repository.
+
+\begin{thebibliography}{1}
+\bibitem{osbook} R.~H.\ Arpaci-Dusseau and A.~C.\ Arpaci-Dusseau.
+  \emph{Operating Systems: Three Easy Pieces}. Arpaci-Dusseau Books, 2015.
+\bibitem{esx} C.~A.\ Waldspurger. Memory resource management in VMware ESX
+  server. In \emph{OSDI}, 2002.
+\end{thebibliography}
+\end{document}

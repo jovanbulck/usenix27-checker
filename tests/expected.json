@@ -40,6 +40,10 @@
       "purpose": "compliant paper with a full-width figure and a table",
       "ok": true, "findings": [] },
 
+    { "name": "good-float-before-heading",
+      "purpose": "table/figure floats landing directly above section, subsection, subsubsection and run-in headings, on full pages that force deferral, backlogs and float pages",
+      "ok": true, "findings": [] },
+
     { "name": "bad-missing-appendices",
       "purpose": "appendices absent (Open Science required, ethics recommended)",
       "ok": false,
