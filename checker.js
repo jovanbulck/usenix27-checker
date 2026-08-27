@@ -374,17 +374,20 @@ function extractText(page, pageno) {
     cur = null;
   };
 
-  page.toStructuredText().walk({
+  const stext = page.toStructuredText();
+  stext.walk({
     beginTextBlock() { prev = null; },     // gaps are measured within a block
     beginLine() { cur = { text: "", x0: Infinity, y0: Infinity, x1: -Infinity,
                           y1: -Infinity, sizes: new Map(), fonts: new Map(),
                           baselines: new Map() }; },
     onChar(char, origin, font, size, quad) {
+      const fontName = cur && char.trim() !== "" ? font.getName() : null;
+      font.destroy();
       if (!cur) return;
       cur.text += char;
       if (char.trim() === "") return;      // whitespace has no geometry to keep
       tally(cur.sizes, Math.round(size * 10) / 10);
-      tally(cur.fonts, font.getName());
+      tally(cur.fonts, fontName);
       tally(cur.baselines, Math.round(origin[1] * 10) / 10);
       const [ulx, uly, urx, ury, llx, lly, lrx, lry] = quad;
       cur.x0 = Math.min(cur.x0, ulx, llx);
@@ -395,6 +398,7 @@ function extractText(page, pageno) {
     endLine: finishLine,
     endTextBlock: finishLine,
   });
+  stext.destroy();
   return { lines, gaps, sizes, fonts };
 }
 
@@ -464,21 +468,24 @@ function extractGraphics(page, width, height) {
     const ys = [ctm[5], ctm[1] + ctm[5], ctm[3] + ctm[5], ctm[1] + ctm[3] + ctm[5]];
     return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
   };
+  const drop = (...objs) => { for (const o of objs) o.destroy(); };
   const device = new mupdf.Device({
-    fillPath(path, evenOdd, ctm) { record(pathRect(path, plainStroke, ctm)); },
-    strokePath(path, stroke, ctm) { record(pathRect(path, stroke, ctm)); },
-    fillImage(image, ctm) { record(unitRect(ctm)); },
-    fillImageMask(image, ctm) { record(unitRect(ctm)); },
+    fillPath(path, evenOdd, ctm, cs) { record(pathRect(path, plainStroke, ctm)); drop(path, cs); },
+    strokePath(path, stroke, ctm, cs) { record(pathRect(path, stroke, ctm)); drop(path, stroke, cs); },
+    fillImage(image, ctm) { record(unitRect(ctm)); drop(image); },
+    fillImageMask(image, ctm, cs) { record(unitRect(ctm)); drop(image, cs); },
     fillShade(shade, ctm) { record(unitRect(ctm)); },
-    clipPath(path, evenOdd, ctm) { pushClip(pathRect(path, plainStroke, ctm)); },
-    clipStrokePath(path, stroke, ctm) { pushClip(pathRect(path, stroke, ctm)); },
-    clipImageMask(image, ctm) { pushClip(unitRect(ctm)); },
-    clipText() { pushClip(clip() || [0, 0, width, height]); },
-    clipStrokeText() { pushClip(clip() || [0, 0, width, height]); },
+    clipPath(path, evenOdd, ctm) { pushClip(pathRect(path, plainStroke, ctm)); drop(path); },
+    clipStrokePath(path, stroke, ctm) { pushClip(pathRect(path, stroke, ctm)); drop(path, stroke); },
+    clipImageMask(image, ctm) { pushClip(unitRect(ctm)); drop(image); },
+    clipText(text) { pushClip(clip() || [0, 0, width, height]); drop(text); },
+    clipStrokeText(text, stroke) { pushClip(clip() || [0, 0, width, height]); drop(text, stroke); },
     popClip() { clips.pop(); },
   });
   page.run(device, mupdf.Matrix.identity);
   device.close();
+  device.destroy();
+  plainStroke.destroy();
   return gfx;
 }
 
