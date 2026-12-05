@@ -1,0 +1,43 @@
+% =============================================================================
+% bad-abstract-font -- the abstract set one size down.
+%
+% The template sets the abstract at body size (10 pt); \small drops it to
+% 9 pt, fitting a longer abstract into the space page 1 reserves. The
+% dominant BODY size stays 10 pt, so the font-size rule cannot see it.
+%
+% Expected checker outcome: FAIL with an abstract-size error.
+% =============================================================================
+\documentclass[letterpaper,twocolumn,10pt]{article}
+\usepackage{usenix}
+\usepackage{lipsum}
+
+\date{}
+\title{\Large \bf A Submission With a Shrunken Abstract}
+\author{{\rm Alice Anonymous}\\One University \and {\rm Bob Blinded}\\Two Institute}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\small
+\lipsum[1][1-8]
+\end{abstract}
+
+\section{Introduction}
+\lipsum[2-4]
+
+\section{Design}
+\lipsum[5-7]
+
+\appendix
+\section*{Ethical Considerations}
+This synthetic test paper raises no ethical concerns.
+
+\section*{Open Science}
+All artifacts of this test live in the checker repository.
+
+\begin{thebibliography}{1}
+\bibitem{osbook} R.~H.\ Arpaci-Dusseau and A.~C.\ Arpaci-Dusseau.
+  \emph{Operating Systems: Three Easy Pieces}. Arpaci-Dusseau Books, 2015.
+\end{thebibliography}
+\end{document}

@@ -1,0 +1,58 @@
+% =============================================================================
+% bad-paragraph-font -- run-in \paragraph labels set one size down.
+%
+% The template's \paragraph label is \normalsize\bf (10 pt, body size);
+% titlesec's \titleformat drops it to \small (9 pt) while the paragraph text
+% beside it stays 10 pt. Only the label shrinks, so neither the font-size nor
+% the heading-space rule sees anything.
+%
+% Expected checker outcome: FAIL with a paragraph-size error.
+% =============================================================================
+\documentclass[letterpaper,twocolumn,10pt]{article}
+\usepackage{usenix}
+\usepackage{lipsum}
+\usepackage{titlesec}
+
+% size only: the run-in shape and all the spacing stay the template's own
+\titleformat{\paragraph}[runin]{\small\bfseries}{}{0pt}{}
+
+\date{}
+\title{\Large \bf A Submission With Shrunken Paragraph Labels}
+\author{{\rm Alice Anonymous}\\One University \and {\rm Bob Blinded}\\Two Institute}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\lipsum[1][1-5]
+\end{abstract}
+
+\section{Introduction}
+\lipsum[2][1-4]
+
+\paragraph{Measurement setup.} \lipsum[3][1-3]
+
+\paragraph{Baseline systems.} \lipsum[4][1-3]
+
+\section{Design}
+\lipsum[5][1-4]
+
+\paragraph{Threat model.} \lipsum[6][1-3]
+
+\paragraph{Trusted computing base.} \lipsum[7][1-3]
+
+\section{Evaluation}
+\lipsum[8-9]
+
+\appendix
+\section*{Ethical Considerations}
+This synthetic test paper raises no ethical concerns.
+
+\section*{Open Science}
+All artifacts of this test live in the checker repository.
+
+\begin{thebibliography}{1}
+\bibitem{osbook} R.~H.\ Arpaci-Dusseau and A.~C.\ Arpaci-Dusseau.
+  \emph{Operating Systems: Three Easy Pieces}. Arpaci-Dusseau Books, 2015.
+\end{thebibliography}
+\end{document}

@@ -1,0 +1,67 @@
+% =============================================================================
+% bad-caption-font -- float captions set one size down.
+%
+% The template sets captions at body size (10 pt); caption's font=small drops
+% them to 9 pt. Captions are too small a share of the text to move the
+% dominant body size, so the font-size rule cannot see it.
+%
+% Expected checker outcome: FAIL with a caption-size error.
+% =============================================================================
+\documentclass[letterpaper,twocolumn,10pt]{article}
+\usepackage{usenix}
+\usepackage{lipsum}
+\usepackage[font=small]{caption}
+
+\date{}
+\title{\Large \bf A Submission With Shrunken Captions}
+\author{{\rm Alice Anonymous}\\One University \and {\rm Bob Blinded}\\Two Institute}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\lipsum[1][1-5]
+\end{abstract}
+
+\section{Introduction}
+\lipsum[2-4]
+
+\begin{table}[t]
+\caption{A table whose caption is set below body size.}
+\label{tab:one}
+\centering
+\begin{tabular}{lr}
+\hline
+Configuration & Throughput \\
+\hline
+Baseline & 1.00 \\
+Ours     & 1.42 \\
+\hline
+\end{tabular}
+\end{table}
+
+\section{Design}
+\lipsum[5-7]
+
+\begin{figure}[t]
+\centering
+\rule{0.8\linewidth}{2cm}
+\caption{A figure whose caption is set below body size.}
+\label{fig:one}
+\end{figure}
+
+\section{Evaluation}
+\lipsum[8-9]
+
+\appendix
+\section*{Ethical Considerations}
+This synthetic test paper raises no ethical concerns.
+
+\section*{Open Science}
+All artifacts of this test live in the checker repository.
+
+\begin{thebibliography}{1}
+\bibitem{osbook} R.~H.\ Arpaci-Dusseau and A.~C.\ Arpaci-Dusseau.
+  \emph{Operating Systems: Three Easy Pieces}. Arpaci-Dusseau Books, 2015.
+\end{thebibliography}
+\end{document}

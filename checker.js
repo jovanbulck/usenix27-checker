@@ -42,6 +42,13 @@ export const RULES = Object.freeze({
   leadingErr: 11.8,         // 12 pt leading measures 12.0 on the nose;
   leadingWarn: 11.9,        // savetrees moderate 11.4, \linespread{0.99} 11.9
 
+  abstractPt: 10,           // the template sets the abstract at body size,
+  captionPt: 10,            // float captions likewise, and the run-in
+  paragraphPt: 10,          // \paragraph labels likewise
+  headingPt: [12, 12, 10],  // \section, \subsection, \subsubsection: the
+                            // template's \large, \large and \normalsize
+  sizeTol: 0.35,            // measurement noise around a nominal size
+
   headingGap: 10.5,         // min whitespace above a heading; template
                             // >= ~12.6, titlesec abuse ~6-8
   titleGapPt: 30,           // whitespace below the page-1 title; the
@@ -107,6 +114,13 @@ const SECTION_RE = new RegExp(
   // the template numbers sections "7 Limitations", "2.1 Overview")
   "^(\\d{1,2}(\\.\\d{1,2})*\\s+[A-Z]|Abstract\\b|Acknowledg|Availability\\b|" +
   "References\\b|Bibliography\\b|Appendix\\b|Ethic|Open Science)");
+// the leading number of a heading, whose dots give its depth ("2.1 Overview"
+// -> \subsection). Numbering follows SECTION_RE's no-dot-after-the-number
+// discipline, which is what keeps list items ("1. End users ...") out.
+const HEADING_NUM_RE = /^\d{1,2}(\.\d{1,2})*(?=\s)/;
+// a float caption's first line ("Figure 1: ...", "Table 2. ..."); the
+// punctuation after the number is what keeps prose ("Table 2 shows") out
+const CAPTION_RE = /^(figure|table|listing|algorithm)\s*\d{1,2}\s*[.:]/i;
 const ABSTRACT_RE = /^Abstract\b/;
 const ANON_RE = /anonym|blind|redact|omitt|under (review|submission)|(paper|submission)\s*(#|no\b|number|id)/i;
 // the unfilled USENIX template author block ("Your N. Here", "Your
@@ -182,6 +196,16 @@ const MESSAGES = {
     text: ({ font }) =>
       `dominant font '${font}' is not a recognized Times variant; the ` +
       "template sets body text in Times Roman",
+  },
+
+  // one per size-fixed role (see sizeRoles): text set smaller than the
+  // template reclaims space, larger is a deviation but not a squeeze
+  "size": {
+    rule: ({ rule }) => rule,
+    level: ({ got, want }) => (got < want ? "error" : "warning"),
+    text: ({ what, got, want, n, pages }) =>
+      `${what} on page(s) ${pageList(pages)} are set at ${num(got)} pt, not ` +
+      `the ${num(want)} pt the template uses (${n} line(s))`,
   },
 
   "leading": {
@@ -620,6 +644,20 @@ function isHeading(doc, line) {
       || (line.size >= doc.bodySize - BODY_TOL && BOLD_RE.test(line.font));
 }
 
+// The fragments sitting to the right of `line`, on its own baseline.
+function beside(page, line) {
+  return page.lines.filter((n) => n !== line && n.x0 >= line.x1 - 2
+                                && Math.abs(n.baseline - line.baseline) < 2);
+}
+
+// Numbered-heading depth (1 = \section, 2 = \subsection, ...), 0 if the line
+// is not a numbered heading.
+function headingDepth(doc, line) {
+  const number = line.nfonts === 1 && isHeading(doc, line)
+                 && SECTION_RE.test(line.text) && HEADING_NUM_RE.exec(line.text);
+  return number ? number[0].split(".").length : 0;
+}
+
 // Heading lines in reading order: per page, left column then right, top down.
 function* headings(doc) {
   for (const p of doc.pages) {
@@ -749,6 +787,71 @@ function checkFont(doc, r) {
   }
   if (!TIMES_RE.test(doc.bodyFont)) {
     findings.push(report("font-family", { font: doc.bodyFont }));
+  }
+  return findings;
+}
+
+// A run-in \paragraph label: a bold lead-in with BODY-SIZE paragraph text
+// carrying on right beside it. Demanding body-size prose next to the label is
+// what tells a shrunken label -- the abuse makes the label small and leaves
+// the prose alone -- from a bold cell in a small-print table, and demanding
+// it right beside the label keeps out the next column of a centered heading.
+function paragraphLabel(doc, page, line) {
+  return line.nfonts === 1 && BOLD_RE.test(line.font)
+    && beside(page, line).some((n) => n.x0 < line.x1 + MERGE_GAP
+      && Math.abs(n.size - doc.bodySize) <= BODY_TOL);
+}
+
+// The abstract: the page-1 prose under its heading, down to the first
+// numbered heading. Only the left half of the page counts -- the right-hand
+// column at that height is already section 1 -- which still covers an
+// abstract stretched across both columns, as it starts at the block's left
+// edge.
+function abstractLines(doc) {
+  const p1 = doc.pages[0];
+  const head = p1.lines.find((l) => ABSTRACT_RE.test(l.text));
+  if (!head) return [];
+  const under = (l) => l.y0 > head.y1 && l.x0 < p1.width / 2;
+  const end = Math.min(Infinity, ...p1.lines
+    .filter((l) => under(l) && headingDepth(doc, l)).map((l) => l.y0));
+  return p1.lines.filter((l) => solid(l) && under(l) && l.y1 < end);
+}
+
+// The lines playing each role whose size the template fixes, as
+// [rule id, what the author sees, expected pt, lines]. Body pages only: the
+// end matter may legitimately run denser (see analyze).
+function* sizeRoles(doc, r) {
+  const body = doc.pages.filter((p) => p.number <= doc.bodyEndPage);
+  const lines = body.flatMap((p) => p.lines.filter(solid));
+  yield ["abstract-size", "abstract lines", r.abstractPt, abstractLines(doc)];
+  yield ["caption-size", "float captions", r.captionPt,
+         lines.filter((l) => CAPTION_RE.test(l.text))];
+  yield ["paragraph-size", "run-in \\paragraph labels", r.paragraphPt,
+         body.flatMap((p) => p.lines.filter((l) => paragraphLabel(doc, p, l)))];
+  for (const [i, want] of r.headingPt.entries()) {
+    yield ["heading-size", `\\${"sub".repeat(i)}section headings`, want,
+           lines.filter((l) => headingDepth(doc, l) === i + 1)];
+  }
+}
+
+// The template fixes the size of the abstract, of float captions, of run-in
+// \paragraph labels and of every heading level; setting any of them smaller
+// reclaims space the 10 pt format reserves (larger is a deviation too, but
+// not a squeeze). Each role is judged by its DOMINANT size, the way body text
+// is (see checkFont): one \titleformat or \small explains every line it
+// touches, and a stray inline formula cannot trip the rule.
+function checkSizes(doc, r) {
+  const findings = [];
+  for (const [rule, what, want, lines] of sizeRoles(doc, r)) {
+    const sizes = new Map();
+    for (const l of lines) tally(sizes, l.size);
+    const got = mode(sizes);
+    if (got === undefined || Math.abs(got - want) <= r.sizeTol) continue;
+    const off = lines.filter((l) => Math.abs(l.size - want) > r.sizeTol);
+    findings.push(report("size",
+      { rule, what, got, want, n: off.length,
+        pages: new Set(off.map((l) => l.page)) },
+      { page: off[0].page, boxes: off.map((l) => [l.page, asList(l)]) }));
   }
   return findings;
 }
@@ -919,9 +1022,10 @@ function checkMetadata(doc, r) {
   return [report("metadata", { author })];
 }
 
-const CHECKS = [checkPageSize, checkTextBlock, checkFont, checkLeading,
-                checkTwoColumn, checkHeadingSpace, checkFrontMatter,
-                checkPageLimit, checkRequiredSections, checkMetadata];
+const CHECKS = [checkPageSize, checkTextBlock, checkFont, checkSizes,
+                checkLeading, checkTwoColumn, checkHeadingSpace,
+                checkFrontMatter, checkPageLimit, checkRequiredSections,
+                checkMetadata];
 
 // --- entry points -------------------------------------------------------------
 // -----------------------------------------------------------------------------

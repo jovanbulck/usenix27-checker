@@ -24,6 +24,10 @@ The same code runs for authors and chairs.
 | `text-block`    | text block ≤ 7" × 9"  | 7" × 9" (+ 0.1") window best-fit per document; a few scattered overflows (wide table, long URL/code line, bleeding graphic) warn, a systematic enlargement (most pages, or a page mostly outside) errors | ⚠️ warning (❌ error if systematic) |
 | `font-size`     | 10 pt body text       | dominant char size on body pages ≥ 9.8 pt                                          | ❌ error (⚠️ < 9.9)               |
 | `font-family`   | Times Roman           | dominant font is a Times variant                                                   | ❌ error                          |
+| `abstract-size` | 10 pt abstract        | dominant size of the page-1 abstract is 10 pt (± 0.35)                             | ❌ error (⚠️ if larger)           |
+| `caption-size`  | 10 pt float captions  | dominant size of the caption lines ("Figure 1: …", "Table 2. …")                    | ❌ error (⚠️ if larger)           |
+| `paragraph-size` | 10 pt run-in labels  | dominant size of the bold run-in `\paragraph` labels, beside body-size prose       | ❌ error (⚠️ if larger)           |
+| `heading-size`  | template heading sizes | dominant size per numbered level: 12 / 12 / 10 pt for `\section` / `\subsection` / `\subsubsection` | ❌ error (⚠️ if larger)          |
 | `leading`       | 12 pt leading         | dominant baseline distance ≥ 11.8 pt, per body page                                | ❌ error (⚠️ < 11.9)              |
 | `two-column`    | two-column format     | ≥ 60 % of lines in one half-page                                                   | ❌ error                          |
 | `heading-space` | no whitespace removal | ≥ 2 headings with < 10.5 pt above (template ~13.7 pt)                              | ❌ error                          |

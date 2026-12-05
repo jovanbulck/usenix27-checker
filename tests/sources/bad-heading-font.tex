@@ -1,0 +1,62 @@
+% =============================================================================
+% bad-heading-font -- subsection headings set one level down in size.
+%
+% The template's \subsection is \large\bf (12 pt), like \section; titlesec's
+% \titleformat drops it to \normalsize (10 pt), the size the template gives
+% \subsubsection. The whitespace around the headings is left untouched, so
+% the heading-space rule sees nothing.
+%
+% Expected checker outcome: FAIL with a heading-size error.
+% =============================================================================
+\documentclass[letterpaper,twocolumn,10pt]{article}
+\usepackage{usenix}
+\usepackage{lipsum}
+\usepackage{titlesec}
+
+% size only: \titlespacing is left at the template's defaults
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{0.6em}{}
+
+\date{}
+\title{\Large \bf A Submission With Shrunken Subsection Headings}
+\author{{\rm Alice Anonymous}\\One University \and {\rm Bob Blinded}\\Two Institute}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\lipsum[1][1-5]
+\end{abstract}
+
+\section{Introduction}
+\lipsum[2][1-4]
+
+\subsection{Motivation}
+\lipsum[3]
+
+\subsection{Contributions}
+\lipsum[4]
+
+\section{Design}
+\lipsum[5][1-4]
+
+\subsection{Overview}
+\lipsum[6]
+
+\subsection{Components}
+\lipsum[7]
+
+\section{Evaluation}
+\lipsum[8-9]
+
+\appendix
+\section*{Ethical Considerations}
+This synthetic test paper raises no ethical concerns.
+
+\section*{Open Science}
+All artifacts of this test live in the checker repository.
+
+\begin{thebibliography}{1}
+\bibitem{osbook} R.~H.\ Arpaci-Dusseau and A.~C.\ Arpaci-Dusseau.
+  \emph{Operating Systems: Three Easy Pieces}. Arpaci-Dusseau Books, 2015.
+\end{thebibliography}
+\end{document}

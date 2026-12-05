@@ -85,6 +85,10 @@
       "purpose": "run-in bold \\paragraph/\\textbf labels are not squeezed headings",
       "ok": true, "findings": [] },
 
+    { "name": "good-two-column-floats",
+      "purpose": "captioned figure*/table* crossing the gutter, with small print and bold labels inside",
+      "ok": true, "findings": [] },
+
     { "name": "good-author-empty",
       "purpose": "an empty author block is allowed; front matter still reserves its space",
       "ok": true, "findings": [] },
@@ -114,6 +118,22 @@
     { "name": "bad-titlesec",
       "purpose": "titlesec-compressed section spacing (forbidden by the CFP)",
       "ok": false, "must": [["error", "heading-space"]] },
+
+    { "name": "bad-abstract-font",
+      "purpose": "the abstract set in \\small: the dominant body size stays 10 pt",
+      "ok": false, "findings": [["error", "abstract-size"]] },
+
+    { "name": "bad-caption-font",
+      "purpose": "float captions set in \\small",
+      "ok": false, "findings": [["error", "caption-size"]] },
+
+    { "name": "bad-heading-font",
+      "purpose": "\\subsection headings dropped from the template's 12 pt to 10 pt",
+      "ok": false, "findings": [["error", "heading-size"]] },
+
+    { "name": "bad-paragraph-font",
+      "purpose": "run-in \\paragraph labels dropped to 9 pt beside 10 pt prose",
+      "ok": false, "findings": [["error", "paragraph-size"]] },
 
     { "name": "bad-front-matter-mild",
       "purpose": "reserved title area shrunk to 1.4in: body starts ~2.4\" down, still an error",
