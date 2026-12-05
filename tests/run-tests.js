@@ -36,6 +36,14 @@ for (const spec of cases) {
       problems.push(`missing required finding: ${key(pair)}`);
     }
   }
+  // a column-sep finding must carry the geometry the web page draws for it
+  if (result.findings.some((f) => f.rule === "column-sep")) {
+    const g = result.stats.gutter;
+    const width = (box) => box[2] - box[0];
+    if (!g || !(width(g.measured) < width(g.allowed))) {
+      problems.push("column-sep: stats.gutter missing, or not narrower than allowed");
+    }
+  }
   // strict JSON: an unpaired surrogate in extracted text comes out as a
   // \uD8xx escape that strict readers (jq) reject, breaking a whole batch
   if (/\\u[dD][89abAB]/.test(JSON.stringify(result))) {

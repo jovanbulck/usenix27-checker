@@ -956,6 +956,12 @@ function checkColumnSep(doc, r) {
   if (edges.n < MIN_COLUMN_LINES) return [];
   const findings = [];
   const gap = Math.round((edges.start - edges.end) * 10) / 10;
+  // for the web UI: the measured gutter next to the template's, both anchored
+  // at the left column's edge and as tall as the block
+  const y0 = r.blockY0, y1 = r.blockY0 + r.blockH;
+  doc.gutter = { pt: gap,
+                 measured: [edges.end, y0, edges.start, y1],
+                 allowed: [edges.end, y0, edges.end + r.columnSep, y1] };
   if (gap < r.columnSep - r.columnSepTol) {
     findings.push(report("column-sep", { gap, r }));
   }
@@ -1177,6 +1183,7 @@ export function checkDocument(mupdfDoc, rules = RULES) {
       body_font_name: doc.bodyFont,
       leading_pt: leading.size ? mode(leading) : null,
       title_gap_pt: doc.titleGap === undefined ? null : doc.titleGap,
+      gutter: doc.gutter || null,             // ui: measured vs allowed gutter
       refs_page: refs ? refs.page : null,
       landmarks,                              // References + appendices, by page
       body_pages_limit: rules.bodyPages,      // ui: "body limit" page caption

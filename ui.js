@@ -157,7 +157,9 @@ function show(r) {
 
 // Ask the worker for one page as a PNG and draw it plus the overlays:
 // the allowed text-block window (green), this page's measured content (blue),
-// and any findings located on it (red).
+// any findings located on it (red), and the gutter between the columns -- the
+// width the template gives it (green) against the width measured (blue, or red
+// when it is one of the findings).
 async function renderPage(p, scale) {
   const reply = await ask({ type: "render", page: p, scale });
   const bitmap = await createImageBitmap(new Blob([reply.png], { type: "image/png" }));
@@ -176,6 +178,12 @@ async function renderPage(p, scale) {
   };
   rect(result.stats.block_window, COLORS.window, [4, 3]);
   if (result.stats.page_boxes[p - 1]) rect(result.stats.page_boxes[p - 1], COLORS.content);
+  const gutter = result.stats.gutter;
+  if (gutter) {
+    const narrowed = result.findings.some((f) => f.rule === "column-sep");
+    rect(gutter.allowed, COLORS.window, [4, 3]);
+    rect(gutter.measured, narrowed ? COLORS.problem : COLORS.content);
+  }
   for (const f of result.findings) {
     if (f.page === p && f.bbox) rect(f.bbox, COLORS.problem);
     for (const [pg, b] of f.boxes || []) {
