@@ -1,0 +1,51 @@
+% =============================================================================
+% warn-one-column-page -- a single body page set in one column.
+%
+% One \onecolumn page in an otherwise two-column paper. A full-page float is
+% laid out without a gutter as well, so one such page cannot be told from an
+% honest one and must not error -- it is reported for a human to look at.
+%
+% Expected checker outcome: PASS with warning [two-column].
+% =============================================================================
+\documentclass[letterpaper,twocolumn,10pt]{article}
+\usepackage{usenix}
+\usepackage{lipsum}
+
+\date{}
+\title{\Large \bf A Submission With One Page Set in One Column}
+\author{{\rm Alice Anonymous}\\One University \and {\rm Bob Blinded}\\Two Institute}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\lipsum[1][1-5]
+\end{abstract}
+
+\section{Introduction}
+\lipsum[2-16]
+
+\section{Design}
+\lipsum[17-30]
+
+% a single body page without a gutter
+\onecolumn
+\section{Evaluation}
+\lipsum[51-62]
+
+\twocolumn
+\section{Discussion}
+\lipsum[91-105]
+
+\appendix
+\section*{Ethical Considerations}
+This synthetic test paper raises no ethical concerns.
+
+\section*{Open Science}
+All artifacts of this test live in the checker repository.
+
+\begin{thebibliography}{1}
+\bibitem{osbook} R.~H.\ Arpaci-Dusseau and A.~C.\ Arpaci-Dusseau.
+  \emph{Operating Systems: Three Easy Pieces}. Arpaci-Dusseau Books, 2015.
+\end{thebibliography}
+\end{document}

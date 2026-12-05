@@ -34,6 +34,13 @@ export const RULES = Object.freeze({
                             // descender 2.2 pt)
   graphicsTol: 0.25 * IN,   // graphics may bleed a bit further
 
+  columnSep: 0.33 * IN,     // the template's gutter between the two columns
+  columnSepTol: 2.0,        // (23.76 pt); it measures 23.8 pt on the nose,
+                            // so the tolerance is pure measurement slack
+  gutterPages: 3,           // body pages laid out without the gutter that
+                            // only warn: a full-page float has no columns
+                            // either. More than this is an error.
+
   bodyPages: 13,            // main body before References
 
   fontPt: 10,               // body text nominal size
@@ -98,6 +105,11 @@ const APPENDIX_SPAN = 2;     // pages: the end-matter landmarks sit together
                              // (the CFP gives each appendix about a page)
 const MIN_SQUEEZED = 2;      // one compressed heading may be a false positive
 const COLUMN_SHARE = 0.6;    // lines that must sit in one half of the page
+const MIN_COLUMN_LINES = 8;  // don't measure the column edges on fewer lines
+const COLUMN_EDGE_TOL = 2.0; // how close a line must sit to a column edge to
+                             // count as that column's text (see columnEdges)
+const GUTTER_SHARE = 0.5;    // a page with more than this share of its lines
+                             // reaching across the gutter is set in one column
 const TITLE_MIN = 13, TITLE_MAX = 17; // the \Large title is ~14.3 pt
 const MERGE_GAP = 16;        // fragments this close share a visual row (the
                              // template's column gutter is ~21 pt)
@@ -226,6 +238,29 @@ const MESSAGES = {
     level: "error",
     text: () =>
       "the layout does not look two-column; the template sets two columns",
+  },
+
+  // same rule id as two-column: the finding is that the layout is not in two
+  // columns, seen per page rather than over the document
+  "two-column-pages": {
+    rule: "two-column",
+    level: ({ pages, r }) => (pages.length > r.gutterPages ? "error" : "warning"),
+    text: ({ pages, r }) =>
+      `page(s) ${pageList(pages)} are not laid out in two columns: their text ` +
+      "reaches across the gutter" +
+      (pages.length > r.gutterPages
+        ? "; the template sets two columns"
+        : " -- a full-page float has no columns either, so please verify " +
+          `(more than ${r.gutterPages} such page(s) is an error)`),
+  },
+
+  "column-sep": {
+    rule: "column-sep",
+    level: "error",
+    text: ({ gap, r }) =>
+      `the gutter between the columns measures ${num(gap)} pt; the template ` +
+      `sets \\columnsep to ${num(r.columnSep)} pt (a narrower gutter widens ` +
+      "both columns and fits more text on every line)",
   },
 
   "heading-space": {
@@ -442,10 +477,10 @@ function extractText(page, pageno) {
 // (e.g. a section heading arrives as "1" plus "Introduction"). Rejoin
 // fragments in the same font and size that share a baseline and sit within
 // MERGE_GAP of each other, so lines read the way authors see them. The
-// column gutter is wider than MERGE_GAP and stays unmerged, and so do
+// column gutter stays unmerged, even when narrowed below MERGE_GAP, and so do
 // unrelated neighbors like a code listing's tiny gutter numbers next to
 // the code itself (different font size).
-function mergeRows(lines) {
+function mergeRows(lines, width) {
   const sorted = [...lines].sort((a, b) => (a.baseline - b.baseline) || (a.x0 - b.x0));
   const merged = [];
   for (const line of sorted) {
@@ -453,6 +488,7 @@ function mergeRows(lines) {
     const gap = last ? line.x0 - last.x1 : Infinity;
     if (last && Math.abs(line.baseline - last.baseline) < 0.6
              && gap > -2 && gap < MERGE_GAP
+             && !(last.x1 < width / 2 && line.x0 > width / 2)  // the gutter
              && Math.abs(line.size - last.size) <= 0.3 && line.font === last.font) {
       last.text += " " + line.text;
       if (line.chars > last.chars) { // the longer fragment sets size and font
@@ -555,7 +591,7 @@ export function analyze(doc, rules) {
     for (const [size, count] of text.sizes) tally(sizes, size, count);
     for (const [font, count] of text.fonts) tally(fonts, font, count);
     pages.push({ number: i + 1, width, height,
-                 lines: mergeRows(text.lines), gaps: text.gaps,
+                 lines: mergeRows(text.lines, width), gaps: text.gaps,
                  sizes: text.sizes, fonts: text.fonts,
                  gfx: extractGraphics(page, width, height) });
     page.destroy();
@@ -869,6 +905,65 @@ function checkTwoColumn(doc, r) {
   return [];
 }
 
+// Two things about the gutter between the columns, from the one measurement
+// of where the columns are (columnEdges):
+//
+//   column-sep  -- it must not be narrowed. The space taken from it widens
+//                  both columns and fits more text on every line, while the
+//                  text block as a whole stays the size it should be.
+//   two-column  -- the body pages must keep it clear. A page whose lines
+//                  mostly reach across it is set in one column. A full-page
+//                  float is laid out that way too, so a few such pages only
+//                  warn; more than that is the obvious mistake of submitting
+//                  a paper in one column.
+function checkColumnSep(doc, r) {
+  if (checkTwoColumn(doc, r).length) return [];   // reported there instead
+  const edges = columnEdges(doc);
+  if (edges.n < MIN_COLUMN_LINES) return [];
+  const findings = [];
+  const gap = Math.round((edges.start - edges.end) * 10) / 10;
+  if (gap < r.columnSep - r.columnSepTol) {
+    findings.push(report("column-sep", { gap, r }));
+  }
+  // reaching ACROSS the gutter means reaching into both columns: a line that
+  // merely overruns its own column pokes into the gutter and no further
+  const across = (l) => l.x0 < edges.end - COLUMN_EDGE_TOL
+                      && l.x1 > edges.start + COLUMN_EDGE_TOL;
+  const wide = [];
+  for (const p of doc.pages) {
+    if (p.number > doc.bodyEndPage) continue;
+    const lines = solidLines(p);
+    if (lines.length >= MIN_COLUMN_LINES
+        && lines.filter(across).length > lines.length * GUTTER_SHARE) {
+      wide.push(p.number);
+    }
+  }
+  if (wide.length) {
+    findings.push(report("two-column-pages", { pages: wide, r },
+                         { page: wide[0], pages: wide }));
+  }
+  return findings;
+}
+
+// Where the two columns begin and end, over the whole document: justified
+// prose starts every right-column line at the same x and ends every
+// left-column line at the same x, so the DOMINANT value of each is that
+// column's edge -- an indented first line, a short last line, or a float's
+// cells cannot outvote it. `n` is how many lines the weaker side was measured
+// on. A line spanning both columns belongs to neither and is not counted.
+function columnEdges(doc) {
+  const ends = new Map(), starts = new Map();
+  for (const p of doc.pages) {
+    const mid = p.width / 2;
+    for (const l of solidLines(p)) {
+      if (l.x1 < mid) tally(ends, Math.round(l.x1 * 10) / 10);
+      else if (l.x0 > mid) tally(starts, Math.round(l.x0 * 10) / 10);
+    }
+  }
+  return { end: mode(ends), start: mode(starts),
+           n: Math.min(total(ends), total(starts)) };
+}
+
 // Whitespace above section headings must not be compressed: the template
 // leaves >= ~12.6 pt, titlesec/savetrees-style abuse ~6-8 pt.
 function checkHeadingSpace(doc, r) {
@@ -1002,9 +1097,9 @@ function checkMetadata(doc, r) {
 }
 
 const CHECKS = [checkPageSize, checkTextBlock, checkFont, checkSizes,
-                checkLeading, checkTwoColumn, checkHeadingSpace,
-                checkFrontMatter, checkPageLimit, checkRequiredSections,
-                checkMetadata];
+                checkLeading, checkTwoColumn, checkColumnSep,
+                checkHeadingSpace, checkFrontMatter, checkPageLimit,
+                checkRequiredSections, checkMetadata];
 
 // --- entry points -------------------------------------------------------------
 // -----------------------------------------------------------------------------

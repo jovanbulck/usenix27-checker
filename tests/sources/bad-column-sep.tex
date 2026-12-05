@@ -1,0 +1,47 @@
+% =============================================================================
+% bad-column-sep -- the gutter between the columns narrowed to 0.15".
+%
+% The template sets \columnsep to 0.33". Halving it leaves the text block
+% exactly 7" x 9" and every line inside it, so the text-block rule sees
+% nothing -- but both columns are now 0.09" wider and every line of the paper
+% carries more text.
+%
+% Expected checker outcome: FAIL with error [column-sep].
+% =============================================================================
+\documentclass[letterpaper,twocolumn,10pt]{article}
+\usepackage{usenix}
+\usepackage{lipsum}
+\setlength{\columnsep}{0.15in}
+
+\date{}
+\title{\Large \bf A Submission With a Narrowed Column Gutter}
+\author{{\rm Alice Anonymous}\\One University \and {\rm Bob Blinded}\\Two Institute}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\lipsum[1][1-5]
+\end{abstract}
+
+\section{Introduction}
+\lipsum[2-20]
+
+\section{Design}
+\lipsum[21-45]
+
+\section{Evaluation}
+\lipsum[46-70]
+
+\appendix
+\section*{Ethical Considerations}
+This synthetic test paper raises no ethical concerns.
+
+\section*{Open Science}
+All artifacts of this test live in the checker repository.
+
+\begin{thebibliography}{1}
+\bibitem{esx} C.~A.\ Waldspurger. Memory resource management in VMware ESX
+  server. In \emph{OSDI}, 2002.
+\end{thebibliography}
+\end{document}

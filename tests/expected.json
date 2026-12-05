@@ -163,6 +163,18 @@
       "purpose": "block slid 0.1\" into the bottom margin: a window fitted to the paper would slide with it",
       "ok": false, "must": [["error", "text-block"]] },
 
+    { "name": "bad-column-sep",
+      "purpose": "\\columnsep halved to 0.15\": the block stays 7\" x 9\" while both columns widen",
+      "ok": false, "findings": [["error", "column-sep"]] },
+
+    { "name": "bad-one-column-pages",
+      "purpose": "a \\onecolumn stretch of the body: four pages with no gutter, while the document-wide share still looks two-column",
+      "ok": false, "findings": [["error", "two-column"]] },
+
+    { "name": "warn-one-column-page",
+      "purpose": "one \\onecolumn body page: indistinguishable from a full-page float, so a warning",
+      "ok": false, "findings": [["warning", "two-column"]] },
+
     { "name": "warn-wide-table",
       "purpose": "one over-wide table (a few lines outside the block): warning, not error",
       "ok": false, "findings": [["warning", "text-block"]] },

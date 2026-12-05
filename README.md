@@ -29,7 +29,8 @@ The same code runs for authors and chairs.
 | `paragraph-size` | 10 pt run-in labels  | dominant size of the bold run-in `\paragraph` labels, beside body-size prose       | ❌ error (⚠️ if larger)           |
 | `heading-size`  | template heading sizes | dominant size per numbered level: 12 / 12 / 10 pt for `\section` / `\subsection` / `\subsubsection` | ❌ error (⚠️ if larger)          |
 | `leading`       | 12 pt leading         | dominant baseline distance ≥ 11.8 pt, per body page                                | ❌ error (⚠️ < 11.9)              |
-| `two-column`    | two-column format     | ≥ 60 % of lines in one half-page                                                   | ❌ error                          |
+| `two-column`    | two-column format     | ≥ 60 % of lines in one half-page, plus per body page: pages whose lines mostly reach across the gutter warn (a full-page float has none either), more than 3 of them errors | ❌ error                          |
+| `column-sep`    | two-column format     | gutter between the columns ≥ 23.76 pt − 2 (the template's `\columnsep` is 0.33")                     | ❌ error                          |
 | `heading-space` | no whitespace removal | ≥ 2 headings with < 10.5 pt above (template ~13.7 pt)                              | ❌ error                          |
 | `title-space`   | no whitespace removal | whitespace below the page-1 title ≥ 20 pt (template ~30 pt)                        | ❌ error (⚠️ < 24)                |
 | `front-matter`  | front matter not squeezed | page-1 body (abstract) starts ≥ 2.8" down (template reserves ~3.5"); above that, the fixed title area was reclaimed (an empty author block is fine) | ❌ error                          |

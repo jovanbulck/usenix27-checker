@@ -1,0 +1,56 @@
+% =============================================================================
+% bad-one-column-pages -- part of the body set in one column.
+%
+% A \onecolumn stretch in the middle of an otherwise two-column paper: those
+% pages have no gutter, and every line on them runs the full width of the text
+% block. Over the document as a whole most lines still sit in one half of the
+% page, so the two-column rule's document-wide share does not notice; the
+% pages themselves have to be counted.
+%
+% Expected checker outcome: FAIL with error [two-column].
+% =============================================================================
+\documentclass[letterpaper,twocolumn,10pt]{article}
+\usepackage{usenix}
+\usepackage{lipsum}
+
+\date{}
+\title{\Large \bf A Submission Partly Set in One Column}
+\author{{\rm Alice Anonymous}\\One University \and {\rm Bob Blinded}\\Two Institute}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\lipsum[1][1-5]
+\end{abstract}
+
+\section{Introduction}
+\lipsum[2-16]
+
+\section{Design}
+\lipsum[17-30]
+
+% several body pages without a gutter
+\onecolumn
+\section{Evaluation}
+\lipsum[51-64]
+
+\section{Measurements}
+\lipsum[65-90]
+
+\twocolumn
+\section{Discussion}
+\lipsum[91-105]
+
+\appendix
+\section*{Ethical Considerations}
+This synthetic test paper raises no ethical concerns.
+
+\section*{Open Science}
+All artifacts of this test live in the checker repository.
+
+\begin{thebibliography}{1}
+\bibitem{osbook} R.~H.\ Arpaci-Dusseau and A.~C.\ Arpaci-Dusseau.
+  \emph{Operating Systems: Three Easy Pieces}. Arpaci-Dusseau Books, 2015.
+\end{thebibliography}
+\end{document}
