@@ -25,9 +25,13 @@ export const RULES = Object.freeze({
   pageH: 11 * IN,
   pageTol: 2.0,             // +/- tolerance allowed for PDF toolchains
 
-  blockW: 7 * IN,           // maximum text block, best-fit once per
-  blockH: 9 * IN,           // document (see fitWindow)
-  blockTol: 0.1 * IN,
+  blockW: 7 * IN,           // the text block where the template puts it:
+  blockH: 9 * IN,           // 0.75" side margins, 1" top margin
+  blockX0: 0.75 * IN,
+  blockY0: 1 * IN,
+  bearingTol: 1.5,          // ink past the left/top edge (side bearing, 0.6 pt)
+  overhangTol: 3.5,         // ink past the right/bottom edge (hyphen 1.7 pt,
+                            // descender 2.2 pt)
   graphicsTol: 0.25 * IN,   // graphics may bleed a bit further
 
   bodyPages: 13,            // main body before References
@@ -74,7 +78,6 @@ export const RULES = Object.freeze({
 
 const MIN_LINE_CHARS = 5;    // shorter lines (page/listing numbers) are stray marks
 const HEADING_BUMP = 0.8;    // a heading is bold or this much larger than body text
-const WINDOW_SLACK = 2.0;    // ignore sub-2pt excursions outside the text block
 const CULPRIT_SHARE = 0.25;  // more offending lines than this share of a page
                              // means the whole page overflows, not a few lines
 const SYSTEMIC_PAGES = 3;    // an enlarged block overflows on more than this
@@ -154,7 +157,7 @@ const MESSAGES = {
     text: ({ page, n, text, out, wide, tall, r }) =>
       `page ${page}: ${n} line(s) near "${text.slice(0, 40)}" fall ` +
       `${out.toFixed(0)} pt outside the ${blockStr(r)} text block ` +
-      `(+${num(r.blockTol / IN)}" tolerance); ` +
+      `(+${num(r.bearingTol)}-${num(r.overhangTol)} pt for ink); ` +
       (!tall ? "an over-wide table, listing, or figure?"
         : !wide ? "text above or below the block: a header/footer, or " +
                   "squeezed-in lines?"
@@ -168,7 +171,7 @@ const MESSAGES = {
     text: ({ page, w, h, r }) =>
       `page ${page}: text spans ${(w / IN).toFixed(2)}" x ` +
       `${(h / IN).toFixed(2)}", exceeding the ${blockStr(r)} text block ` +
-      `(+${num(r.blockTol / IN)}" tolerance)`,
+      `(+${num(r.bearingTol)}-${num(r.overhangTol)} pt for ink)`,
   },
 
   "text-block-graphics": {
@@ -528,37 +531,6 @@ function contentBBox(page) {
   return page.gfx.reduce((box, g) => union(box, g), textBBox(page));
 }
 
-// Best-fit interval [t, t + length] covering the most {lo, hi} spans.
-//
-// All pages of a document share one layout, so the text block is placed
-// once per document: lines outside this window on any page are violations
-// (a per-page box could slide down and swallow a footer on short pages).
-function fitWindow(spans, length) {
-  const los = spans.map((s) => s.lo).sort((a, b) => a - b);
-  const his = spans.map((s) => s.hi).sort((a, b) => a - b);
-  // binary search: how many values in `sorted` satisfy value <op> v
-  const count = (sorted, v, op) => {
-    let lo = 0, hi = sorted.length;
-    while (lo < hi) {
-      const mid = (lo + hi) >> 1;
-      if (op(sorted[mid], v)) lo = mid + 1; else hi = mid;
-    }
-    return lo;
-  };
-  // a span [lo, hi] lies inside [t, t + length] iff lo >= t and hi <= t+length
-  const covered = (t) => count(his, t + length, (a, b) => a <= b)
-                       - count(los, t, (a, b) => a < b);
-  // the optimum has a span edge on one of the window's edges
-  const candidates = [...new Set([...los, ...his.map((h) => h - length)])]
-    .sort((a, b) => a - b);
-  let bestT = 0, bestN = -1;
-  for (const t of candidates) {
-    const n = covered(t);
-    if (n > bestN) [bestT, bestN] = [t, n]; // topmost placement wins ties
-  }
-  return { lo: bestT, hi: bestT + length };
-}
-
 // Analyze an opened MuPDF document into the plain facts the checks need:
 //   { pages: [{number, width, height, lines, gaps, gfx}],
 //     bodySize, bodyFont, author, window }
@@ -582,13 +554,12 @@ export function analyze(doc, rules) {
   if (sizes.size === 0) {
     throw new Error("no text found (scanned or image-only file?)");
   }
-  const all = pages.flatMap(solidLines);
-  const window = all.length
-    ? { x: fitWindow(all.map((l) => ({ lo: l.x0, hi: l.x1 })),
-                     rules.blockW + rules.blockTol),
-        y: fitWindow(all.map((l) => ({ lo: l.y0, hi: l.y1 })),
-                     rules.blockH + rules.blockTol) }
-    : { x: { lo: 0, hi: rules.pageW }, y: { lo: 0, hi: rules.pageH } };
+  // The template's block plus the ink tolerance, the same for every paper: a
+  // window fitted to the paper would slide along with a displaced block.
+  const span = (lo, length) => ({ lo: lo - rules.bearingTol,
+                                  hi: lo + length + rules.overhangTol });
+  const window = { x: span(rules.blockX0, rules.blockW),
+                   y: span(rules.blockY0, rules.blockH) };
   const result = { pages, bodySize: mode(sizes), bodyFont: mode(fonts),
                    author: doc.getMetaData("info:Author"), window,
                    bodyEnd: null,                  // first refs/appendix heading
@@ -734,10 +705,8 @@ function checkTextBlock(doc, r) {
   const pages = [];
   for (const p of doc.pages) {
     const pl = solidLines(p);
-    const wide = pl.filter((l) => l.x0 < x.lo - WINDOW_SLACK
-                               || l.x1 > x.hi + WINDOW_SLACK);
-    const tall = pl.filter((l) => l.y0 < y.lo - WINDOW_SLACK
-                               || l.y1 > y.hi + WINDOW_SLACK);
+    const wide = pl.filter((l) => l.x0 < x.lo || l.x1 > x.hi);
+    const tall = pl.filter((l) => l.y0 < y.lo || l.y1 > y.hi);
     const culprits = wide.concat(tall.filter((l) => !wide.includes(l)));
     const out = culprits.length ? Math.max(...culprits.flatMap((l) =>
       [x.lo - l.x0, l.x1 - x.hi, y.lo - l.y0, l.y1 - y.hi])) : 0;
@@ -1071,8 +1040,8 @@ export function checkDocument(mupdfDoc, rules = RULES) {
       refs_page: refs ? refs.page : null,
       landmarks,                              // References + appendices, by page
       body_pages_limit: rules.bodyPages,      // ui: "body limit" page caption
-      block_window: [doc.window.x.lo, doc.window.y.lo,   // ui: green overlay
-                     doc.window.x.hi, doc.window.y.hi],
+      block_window: [rules.blockX0, rules.blockY0,   // ui: green overlay
+                     rules.blockX0 + rules.blockW, rules.blockY0 + rules.blockH],
       page_boxes: doc.pages.map((p) => asList(contentBBox(p))), // ui: blue
     },
   };

@@ -1,0 +1,48 @@
+% =============================================================================
+% bad-shifted-block-left -- the whole text block slid into the side margin.
+%
+% The block keeps the template's 7" width but sits 0.1" (7.2 pt) further
+% left, so every line reaches that much further into the margin than the
+% template allows. Nothing about the block is oversized, so only its placement
+% gives it away: the checker's best-fit window must not slide along with it.
+%
+% Expected checker outcome: FAIL with error [text-block].
+% =============================================================================
+\documentclass[letterpaper,twocolumn,10pt]{article}
+\usepackage{usenix}
+\usepackage{lipsum}
+\addtolength{\oddsidemargin}{-0.1in}
+\addtolength{\evensidemargin}{-0.1in}
+
+\date{}
+\title{\Large \bf A Submission Whose Block Slid Into the Margin}
+\author{{\rm Alice Anonymous}\\One University \and {\rm Bob Blinded}\\Two Institute}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\lipsum[1][1-5]
+\end{abstract}
+
+\section{Introduction}
+\lipsum[2-20]
+
+\section{Design}
+\lipsum[21-45]
+
+\section{Evaluation}
+\lipsum[46-70]
+
+\appendix
+\section*{Ethical Considerations}
+This synthetic test paper raises no ethical concerns.
+
+\section*{Open Science}
+All artifacts of this test live in the checker repository.
+
+\begin{thebibliography}{1}
+\bibitem{esx} C.~A.\ Waldspurger. Memory resource management in VMware ESX
+  server. In \emph{OSDI}, 2002.
+\end{thebibliography}
+\end{document}

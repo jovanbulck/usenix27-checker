@@ -151,6 +151,18 @@
       "purpose": "\\textheight enlarged to 9.4 inches",
       "ok": false, "must": [["error", "text-block"]] },
 
+    { "name": "bad-shifted-block-left",
+      "purpose": "block slid 0.1\" into the side margin: the right size, the wrong place",
+      "ok": false, "must": [["error", "text-block"]] },
+
+    { "name": "bad-shifted-block-up",
+      "purpose": "block slid 0.1\" into the top margin: an extra line at the top of every page after the first",
+      "ok": false, "must": [["error", "text-block"]] },
+
+    { "name": "bad-shifted-block-down",
+      "purpose": "block slid 0.1\" into the bottom margin: a window fitted to the paper would slide with it",
+      "ok": false, "must": [["error", "text-block"]] },
+
     { "name": "warn-wide-table",
       "purpose": "one over-wide table (a few lines outside the block): warning, not error",
       "ok": false, "findings": [["warning", "text-block"]] },
@@ -170,7 +182,6 @@
     { "name": "good-ethics-in-body",
       "purpose": "ethics in the title, the body and the appendix: still a clean pass",
       "ok": true, "findings": [] },
-
 
     { "name": "bad-ethics-in-body",
       "purpose": "an in-body ethics section must not be taken for the end of the body",
