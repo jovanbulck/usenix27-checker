@@ -36,6 +36,11 @@ for (const spec of cases) {
       problems.push(`missing required finding: ${key(pair)}`);
     }
   }
+  // strict JSON: an unpaired surrogate in extracted text comes out as a
+  // \uD8xx escape that strict readers (jq) reject, breaking a whole batch
+  if (/\\u[dD][89abAB]/.test(JSON.stringify(result))) {
+    problems.push("not strict JSON: unpaired surrogate escape in the output");
+  }
 
   if (problems.length === 0) {
     console.log(`PASS ${spec.name}  (${spec.purpose})`);

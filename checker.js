@@ -359,6 +359,15 @@ function pageList(pages) {
   return [...pages].sort((a, b) => a - b).join(", ");
 }
 
+// PDF text can decode to unpaired UTF-16 surrogates (a broken ToUnicode map).
+// They are not characters, and JSON.stringify passes them through as \uD8xx
+// escapes that strict readers (jq) reject -- one such paper would break a
+// whole batch -- so drop the strays and keep the valid pairs.
+function wellFormed(text) {
+  return text.replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]|[\uD800-\uDFFF]/g,
+                      (m) => (m.length === 2 ? m : ""));
+}
+
 // --- geometry extraction ------------------------------------------------------
 // A Line is {page, text, x0, y0, x1, y1, baseline, size, font, chars} where
 // size and font are the dominant character size and font name on the line and
@@ -380,7 +389,7 @@ function extractText(page, pageno) {
   const finishLine = () => {
     if (!cur || total(cur.sizes) === 0) { cur = null; return; }
     const line = {
-      page: pageno, text: cur.text.trim(),
+      page: pageno, text: wellFormed(cur.text.trim()),
       x0: cur.x0, y0: cur.y0, x1: cur.x1, y1: cur.y1,
       baseline: mode(cur.baselines),
       size: mode(cur.sizes), font: mode(cur.fonts),
@@ -561,7 +570,8 @@ export function analyze(doc, rules) {
   const window = { x: span(rules.blockX0, rules.blockW),
                    y: span(rules.blockY0, rules.blockH) };
   const result = { pages, bodySize: mode(sizes), bodyFont: mode(fonts),
-                   author: doc.getMetaData("info:Author"), window,
+                   author: wellFormed(doc.getMetaData("info:Author") || ""),
+                   window,
                    bodyEnd: null,                  // first refs/appendix heading
                    bodyEndPage: pages.length + 1 };
   // Font and leading rules apply to the MAIN BODY: a long bibliography,
