@@ -1,0 +1,51 @@
+% =============================================================================
+% bad-full-width-abstract -- front matter stretched across both columns.
+%
+% The abstract belongs in the left column; wrapping the front matter in
+% \twocolumn[\begin{@twocolumnfalse}...] runs it the full width of the text
+% block instead, so it reclaims the second column of the front matter and
+% every line of the abstract holds twice the text. Page 1's shape is fixed:
+% below the title block the body is in two columns from its first line, so
+% nothing there may reach across the gutter.
+%
+% Expected checker outcome: FAIL with error [two-column].
+% =============================================================================
+\documentclass[letterpaper,twocolumn,10pt]{article}
+\usepackage{usenix}
+\usepackage{lipsum}
+
+\makeatletter
+\newenvironment{stripe}{\begin{@twocolumnfalse}}{\end{@twocolumnfalse}}
+\makeatother
+
+\date{}
+\title{\Large \bf A Submission With a Full-Width Abstract}
+\author{{\rm Alice Anonymous}\\One University \and {\rm Bob Blinded}\\Two Institute}
+
+\begin{document}
+\twocolumn[\begin{stripe}
+\maketitle
+\begin{abstract}
+{\lipsum[1]}
+\end{abstract}
+\vspace{2em}
+\end{stripe}]
+
+\section{Introduction}
+\lipsum[2-4]
+
+\section{Design}
+\lipsum[5-7]
+
+\appendix
+\section*{Ethical Considerations}
+This synthetic test paper raises no ethical concerns.
+
+\section*{Open Science}
+All artifacts of this test live in the checker repository.
+
+\begin{thebibliography}{1}
+\bibitem{osbook} R.~H.\ Arpaci-Dusseau and A.~C.\ Arpaci-Dusseau.
+  \emph{Operating Systems: Three Easy Pieces}. Arpaci-Dusseau Books, 2015.
+\end{thebibliography}
+\end{document}

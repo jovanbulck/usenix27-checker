@@ -175,6 +175,10 @@
       "purpose": "one \\onecolumn body page: indistinguishable from a full-page float, so a warning",
       "ok": false, "findings": [["warning", "two-column"]] },
 
+    { "name": "bad-full-width-abstract",
+      "purpose": "front matter stretched across both columns: page 1 is two columns below the title block",
+      "ok": false, "findings": [["error", "two-column"]] },
+
     { "name": "warn-wide-table",
       "purpose": "one over-wide table (a few lines outside the block): warning, not error",
       "ok": false, "findings": [["warning", "text-block"]] },

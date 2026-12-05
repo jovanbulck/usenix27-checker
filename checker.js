@@ -254,6 +254,17 @@ const MESSAGES = {
           `(more than ${r.gutterPages} such page(s) is an error)`),
   },
 
+  // page 1 has a fixed shape: the title block runs the full width, and under
+  // it the body is in two columns from its first line to the last
+  "two-column-page-1": {
+    rule: "two-column",
+    level: "error",
+    text: ({ what }) =>
+      `page 1: ${what} reaches across the gutter below the title block; the ` +
+      "body starts in two columns there (a stretched-out abstract, or a " +
+      "two-column float, which page 1 has no room for)",
+  },
+
   "column-sep": {
     rule: "column-sep",
     level: "error",
@@ -905,13 +916,36 @@ function checkTwoColumn(doc, r) {
   return [];
 }
 
+// Page 1 is laid out to a fixed shape: the title block runs the full width of
+// the text block, and below it -- from the abstract on -- the body is in two
+// columns all the way down. So nothing under the title block may reach across
+// the gutter: not text (an abstract stretched over both columns reclaims the
+// whole second column of the front matter), and not a graphic (page 1 has no
+// room for a two-column float, which is why LaTeX defers one placed there).
+function checkPageOne(doc, edges) {
+  const p1 = doc.pages[0];
+  const head = p1.lines.find((l) => ABSTRACT_RE.test(l.text));
+  if (!head) return [];         // nothing delimits the title block
+  const spans = (x0, x1) => x0 < edges.end - COLUMN_EDGE_TOL
+                         && x1 > edges.start + COLUMN_EDGE_TOL;
+  const line = p1.lines.filter((l) => solid(l) && l.y0 >= head.y0
+                                   && spans(l.x0, l.x1))
+                       .sort((a, b) => (b.x1 - b.x0) - (a.x1 - a.x0))[0];
+  const gfx = p1.gfx.find((g) => g.y0 >= head.y0 && spans(g.x0, g.x1));
+  if (!line && !gfx) return [];
+  const what = line ? `text ("${line.text.slice(0, 40)}")` : "a graphic";
+  return [report("two-column-page-1", { what },
+                 { page: 1, bbox: asList(line || gfx) })];
+}
+
 // Two things about the gutter between the columns, from the one measurement
 // of where the columns are (columnEdges):
 //
 //   column-sep  -- it must not be narrowed. The space taken from it widens
 //                  both columns and fits more text on every line, while the
 //                  text block as a whole stays the size it should be.
-//   two-column  -- the body pages must keep it clear. A page whose lines
+//   two-column  -- page 1 must keep it clear below the title block, and the
+//                  body pages must keep it clear. A page whose lines
 //                  mostly reach across it is set in one column. A full-page
 //                  float is laid out that way too, so a few such pages only
 //                  warn; more than that is the obvious mistake of submitting
@@ -929,6 +963,7 @@ function checkColumnSep(doc, r) {
   // merely overruns its own column pokes into the gutter and no further
   const across = (l) => l.x0 < edges.end - COLUMN_EDGE_TOL
                       && l.x1 > edges.start + COLUMN_EDGE_TOL;
+  findings.push(...checkPageOne(doc, edges));
   const wide = [];
   for (const p of doc.pages) {
     if (p.number > doc.bodyEndPage) continue;
